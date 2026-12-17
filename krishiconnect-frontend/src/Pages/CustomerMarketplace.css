@@ -1155,3 +1155,415 @@
     padding: 18px;
   }
 }
+
+
+/* =========================================
+   PRODUCT REVIEWS & RATINGS
+========================================= */
+
+.market-rating-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 10px 0 8px;
+  font-size: 10px;
+}
+
+.market-rating-stars {
+  color: #efa923;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.market-rating-summary strong {
+  color: #344b3a;
+  font-size: 11px;
+}
+
+.market-rating-summary > span:last-child {
+  color: #879289;
+}
+
+.market-review-button {
+  width: 100%;
+  padding: 8px 5px;
+  margin-bottom: 8px;
+  border: 1px solid #cfe2ce;
+  border-radius: 6px;
+  background: #f2f8ef;
+  color: #237a43;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.market-review-button:hover {
+  background: #e4f1e1;
+  border-color: #237a43;
+}
+
+/* Review modal overlay */
+
+.market-review-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #10271dc9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.market-review-modal {
+  width: min(720px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 15px;
+  padding: 25px;
+  box-shadow: 0 20px 60px #00000030;
+}
+
+.market-review-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e8eee6;
+}
+
+.market-review-modal-header span {
+  color: #468a54;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.market-review-modal-header h2 {
+  color: #164b2d;
+  font-family: 'Playfair Display', serif;
+  font-size: 25px;
+  margin: 7px 0 0;
+}
+
+.market-review-modal-header > button {
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #edf6ed;
+  color: #164b2d;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.market-review-modal-header > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.market-review-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+  padding-top: 20px;
+}
+
+.market-review-list,
+.market-review-form-section {
+  min-width: 0;
+}
+
+.market-review-list h3,
+.market-review-form-section h3 {
+  color: #164b2d;
+  font-size: 16px;
+  margin: 0 0 15px;
+}
+
+.market-review-item {
+  padding: 13px;
+  margin-bottom: 11px;
+  background: #f8faf7;
+  border: 1px solid #e8eee6;
+  border-radius: 9px;
+}
+
+.market-review-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.market-review-item-top strong {
+  color: #344b3a;
+  font-size: 12px;
+}
+
+.market-review-item-stars {
+  color: #efa923;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.market-review-item p {
+  color: #66766a;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin: 9px 0;
+}
+
+.market-review-item small {
+  color: #89958b;
+  font-size: 10px;
+}
+
+.market-my-review-label {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 7px;
+  border-radius: 10px;
+  background: #e5f2e3;
+  color: #237a43;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.market-no-reviews {
+  padding: 25px 12px;
+  text-align: center;
+  background: #f8faf7;
+  border: 1px dashed #d6e4d3;
+  border-radius: 9px;
+}
+
+.market-no-reviews span {
+  font-size: 28px;
+}
+
+.market-no-reviews p {
+  color: #718078;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.market-review-form-section {
+  padding: 17px;
+  border-radius: 10px;
+  background: #f3f8f0;
+  border: 1px solid #e2eddf;
+}
+
+.market-review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.market-review-form label {
+  color: #344b3a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.market-star-picker {
+  display: flex;
+  gap: 5px;
+}
+
+.market-star-picker button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #cbd4c9;
+  font-size: 30px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.market-star-picker button.selected {
+  color: #efa923;
+}
+
+.market-star-picker button:hover {
+  transform: scale(1.12);
+}
+
+.market-rating-hint {
+  color: #718078;
+  font-size: 10px;
+  margin-top: -7px;
+  margin-bottom: 7px;
+}
+
+.market-review-form textarea {
+  width: 100%;
+  min-height: 105px;
+  padding: 11px;
+  border: 1px solid #dce8db;
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+  background: white;
+  color: #344b3a;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.market-review-form textarea:focus {
+  border-color: #237a43;
+  box-shadow: 0 0 0 3px #237a4315;
+}
+
+.market-review-char-count {
+  color: #89958b;
+  text-align: right;
+  font-size: 10px;
+  margin-top: -7px;
+}
+
+.market-review-submit {
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #237a43;
+  color: white;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.market-review-submit:hover {
+  background: #164b2d;
+}
+
+.market-review-submit:disabled {
+  background: #aab7aa;
+  cursor: not-allowed;
+}
+
+.market-review-cancel {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cfe2ce;
+  border-radius: 8px;
+  background: white;
+  color: #237a43;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.market-review-login-message p,
+.market-own-review-actions p {
+  color: #718078;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.market-review-login-message a {
+  display: inline-block;
+  margin-top: 10px;
+  color: #237a43;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.market-review-login-message a:hover {
+  text-decoration: underline;
+}
+
+.market-own-review-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.market-review-edit-button,
+.market-review-delete-button {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.market-review-edit-button {
+  background: #237a43;
+  color: white;
+}
+
+.market-review-delete-button {
+  background: #fff0f0;
+  color: #b42323;
+}
+
+.market-review-delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.market-review-alert {
+  padding: 11px 13px;
+  margin-top: 15px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.market-review-alert.error {
+  background: #fff0f0;
+  color: #b42323;
+}
+
+.market-review-alert.success {
+  background: #edf8ed;
+  color: #237a43;
+}
+
+.market-review-loading {
+  padding: 35px 10px;
+  text-align: center;
+}
+
+.market-review-loading p {
+  color: #718078;
+  font-size: 12px;
+}
+
+/* Review modal responsive */
+
+@media (max-width: 650px) {
+  .market-review-overlay {
+    padding: 10px;
+  }
+
+  .market-review-modal {
+    padding: 18px;
+    max-height: 94vh;
+  }
+
+  .market-review-content {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .market-review-modal-header h2 {
+    font-size: 21px;
+  }
+}

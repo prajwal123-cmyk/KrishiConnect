@@ -27,20 +27,60 @@ function AddProduct() {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
+    if (loading) return
+
+    const farmerId = localStorage.getItem('farmerId')
+    const farmerToken = localStorage.getItem('farmerToken')
+
+    if (!farmerId || !farmerToken) {
+      alert('Farmer login session missing. Please login again.')
+      return
+    }
+
+    if (!product.productName.trim()) {
+      alert('Please enter product name.')
+      return
+    }
+
+    if (!product.category) {
+      alert('Please select product category.')
+      return
+    }
+
+    if (!product.price || Number(product.price) <= 0) {
+      alert('Please enter a valid product price.')
+      return
+    }
+
+    if (
+      product.quantity === '' ||
+      !Number.isInteger(Number(product.quantity)) ||
+      Number(product.quantity) < 1
+    ) {
+      alert('Please enter a valid quantity.')
+      return
+    }
+
+    if (!product.description.trim()) {
+      alert('Please enter product description.')
+      return
+    }
+
     setLoading(true)
 
     try {
       const response = await fetch(
-        'http://localhost:8080/api/products/add/1',
+        `http://localhost:8080/api/products/add/${farmerId}`,
         {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${farmerToken}`
           },
           body: JSON.stringify({
-            productName: product.productName,
+            productName: product.productName.trim(),
             category: product.category,
-            description: product.description,
+            description: product.description.trim(),
             price: Number(product.price),
             quantity: Number(product.quantity),
             unit: product.unit
@@ -48,13 +88,26 @@ function AddProduct() {
         }
       )
 
-      const data = await response.json()
+      const responseText = await response.text()
 
-      if (!response.ok) {
-        throw new Error(data.message || 'Product could not be added')
+      let data = {}
+
+      if (responseText.trim()) {
+        try {
+          data = JSON.parse(responseText)
+        } catch {
+          data = { message: responseText }
+        }
       }
 
-      alert('Product added successfully!')
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+          `Failed to add product. Server status: ${response.status}`
+        )
+      }
+
+      alert(data.message || 'Product added successfully!')
 
       setProduct({
         productName: '',
@@ -163,6 +216,7 @@ function AddProduct() {
                 name="quantity"
                 placeholder="Enter quantity"
                 min="1"
+                step="1"
                 value={product.quantity}
                 onChange={handleChange}
                 required
@@ -176,6 +230,7 @@ function AddProduct() {
                 name="unit"
                 value={product.unit}
                 onChange={handleChange}
+                required
               >
                 <option value="kg">Kilogram (kg)</option>
                 <option value="dozen">Dozen</option>

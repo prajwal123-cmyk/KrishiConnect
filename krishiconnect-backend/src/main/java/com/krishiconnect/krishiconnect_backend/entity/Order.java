@@ -54,6 +54,10 @@ public class Order {
 
     private String status = "PENDING";
 
+    // Prevents restoring the same order stock more than once
+    @Column(nullable = false)
+    private boolean stockRestored = false;
+
     private LocalDateTime orderDate;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -144,6 +148,14 @@ public class Order {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public boolean isStockRestored() {
+        return stockRestored;
+    }
+
+    public void setStockRestored(boolean stockRestored) {
+        this.stockRestored = stockRestored;
     }
 
     public LocalDateTime getOrderDate() {

@@ -9,6 +9,9 @@ function MyProducts() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [editingId, setEditingId] = useState(null)
+  const [stockEditingId, setStockEditingId] = useState(null)
+  const [stockQuantity, setStockQuantity] = useState('')
+  const [updatingStock, setUpdatingStock] = useState(false)
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
 
@@ -150,6 +153,68 @@ function MyProducts() {
     }
   }
 
+  const handleStockEdit = (product) => {
+    setStockEditingId(product.id)
+    setStockQuantity(String(product.quantity ?? 0))
+    setMessage('')
+  }
+
+  const handleStockUpdate = async (e, productId) => {
+    e.preventDefault()
+
+    const quantity = Number(stockQuantity)
+
+    if (
+      stockQuantity.trim() === '' ||
+      !Number.isInteger(quantity) ||
+      quantity < 0
+    ) {
+      setMessage('Error: Enter a valid whole stock quantity (0 or more).')
+      return
+    }
+
+    try {
+      setUpdatingStock(true)
+      setMessage('')
+
+      const response = await fetch(
+        `http://localhost:8080/api/products/stock/${productId}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${farmerToken}`
+          },
+          body: JSON.stringify({ quantity })
+        }
+      )
+
+      if (!response.ok) {
+        let errorMessage = 'Unable to update product stock.'
+
+        try {
+          const errorData = await response.json()
+          errorMessage = errorData.message || errorData.error || errorMessage
+        } catch {
+          // Keep the default error message.
+        }
+
+        throw new Error(errorMessage)
+      }
+
+      setStockEditingId(null)
+      setStockQuantity('')
+      setMessage('Product stock updated successfully!')
+
+      await fetchProducts()
+    } catch (err) {
+      console.error('Stock Update Error:', err)
+      setMessage('Error: ' + err.message)
+    } finally {
+      setUpdatingStock(false)
+    }
+  }
+
   const handleDelete = async (productId) => {
     const confirmDelete = window.confirm(
       'Are you sure you want to delete this product?'
@@ -183,7 +248,6 @@ function MyProducts() {
   return (
     <div className="my-products-page">
 
-      {/* Top Navigation */}
       <header className="mp-navbar">
         <Link to="/dashboard" className="mp-brand">
           <span className="mp-brand-icon">K</span>
@@ -197,7 +261,6 @@ function MyProducts() {
 
       <main className="mp-container">
 
-        {/* Page Heading */}
         <section className="mp-heading">
           <div>
             <span className="mp-overline">FARMER MANAGEMENT</span>
@@ -210,7 +273,6 @@ function MyProducts() {
           </Link>
         </section>
 
-        {/* Summary */}
         <section className="mp-stats">
           <div className="mp-stat-card">
             <div className="mp-stat-icon mp-green-icon">▦</div>
@@ -240,7 +302,6 @@ function MyProducts() {
           </div>
         </section>
 
-        {/* Alert */}
         {message && (
           <div className={`mp-alert ${message.startsWith('Error') ? 'mp-alert-error' : 'mp-alert-success'}`}>
             <span>{message.startsWith('Error') ? '!' : '✓'}</span>
@@ -249,7 +310,6 @@ function MyProducts() {
           </div>
         )}
 
-        {/* Search and Filter */}
         <section className="mp-toolbar">
           <div className="mp-toolbar-title">
             <h2>Product Inventory</h2>
@@ -281,7 +341,6 @@ function MyProducts() {
           </div>
         </section>
 
-        {/* Products */}
         {loading ? (
           <div className="mp-state">
             <div className="mp-spinner"></div>
@@ -383,7 +442,8 @@ function MyProducts() {
                           name="quantity"
                           value={editForm.quantity}
                           onChange={handleChange}
-                          min="1"
+                          min="0"
+                          step="1"
                           required
                         />
                       </div>
@@ -405,9 +465,12 @@ function MyProducts() {
                   <>
                     <div className="mp-card-visual">
                       <div className="mp-product-symbol">✳</div>
-                      <span className="mp-available-badge">
-                        <i></i> Listed
+
+                      <span className={`mp-available-badge ${Number(product.quantity) <= 0 ? 'mp-out-of-stock' : ''}`}>
+                        <i></i>
+                        {Number(product.quantity) <= 0 ? 'Out of Stock' : 'In Stock'}
                       </span>
+
                       <span className="mp-product-id">
                         ID #{product.id}
                       </span>
@@ -436,6 +499,57 @@ function MyProducts() {
                           <strong>{product.quantity}</strong>
                           <small>{product.unit}</small>
                         </div>
+                      </div>
+
+                      <div className="mp-stock-editor">
+                        {stockEditingId === product.id ? (
+                          <form onSubmit={(e) => handleStockUpdate(e, product.id)}>
+                            <label>Enter New Stock Quantity</label>
+
+                            <div className="mp-stock-input-row">
+                              <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={stockQuantity}
+                                onChange={e => setStockQuantity(e.target.value)}
+                                placeholder="Enter quantity"
+                                required
+                              />
+                              <span>{product.unit}</span>
+                            </div>
+
+                            <div className="mp-stock-actions">
+                              <button
+                                type="submit"
+                                className="mp-stock-save"
+                                disabled={updatingStock}
+                              >
+                                {updatingStock ? 'Saving...' : 'Save Stock'}
+                              </button>
+
+                              <button
+                                type="button"
+                                className="mp-stock-cancel"
+                                disabled={updatingStock}
+                                onClick={() => {
+                                  setStockEditingId(null)
+                                  setStockQuantity('')
+                                }}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          <button
+                            type="button"
+                            className="mp-stock-update-button"
+                            onClick={() => handleStockEdit(product)}
+                          >
+                            ↻ Update Stock
+                          </button>
+                        )}
                       </div>
 
                       <div className="mp-farmer-row">

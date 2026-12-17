@@ -38,7 +38,7 @@ function CustomerMyOrders() {
           {
             method: 'GET',
             headers: {
-              'Authorization': `Bearer ${customerToken}`,
+              Authorization: `Bearer ${customerToken}`,
               'Content-Type': 'application/json'
             }
           }
@@ -46,13 +46,19 @@ function CustomerMyOrders() {
 
         if (!response.ok) {
           if (response.status === 401 || response.status === 403) {
-            throw new Error('Login session expired or access denied. Please login again.')
+            throw new Error(
+              'Login session expired or access denied. Please login again.'
+            )
           }
 
           throw new Error('Unable to load your orders.')
         }
 
-        const data = await response.json()
+        const responseText = await response.text()
+        const data = responseText.trim()
+          ? JSON.parse(responseText)
+          : []
+
         setOrders(Array.isArray(data) ? data : [])
 
       } catch (err) {
@@ -65,7 +71,7 @@ function CustomerMyOrders() {
     fetchOrders()
   }, [customerEmail])
 
-  const formatDate = date => {
+  const formatDate = (date) => {
     if (!date) return 'Date unavailable'
 
     return new Date(date).toLocaleString('en-IN', {
@@ -77,7 +83,25 @@ function CustomerMyOrders() {
     })
   }
 
-  const getStatusClass = status => (status || 'PENDING').toLowerCase()
+  const getStatusClass = (status) =>
+    (status || 'PENDING').toLowerCase()
+
+  // Current backend statuses: PENDING, ACCEPTED, REJECTED, DELIVERED
+  const trackingSteps = [
+    { status: 'PENDING', label: 'Order Placed', icon: '🛒' },
+    { status: 'ACCEPTED', label: 'Accepted', icon: '✓' },
+    { status: 'DELIVERED', label: 'Delivered', icon: '📦' }
+  ]
+
+  const getTrackingStep = (status) => {
+    const normalizedStatus = (status || 'PENDING').toUpperCase()
+
+    if (normalizedStatus === 'REJECTED') return -1
+    if (normalizedStatus === 'DELIVERED') return 2
+    if (normalizedStatus === 'ACCEPTED') return 1
+
+    return 0
+  }
 
   const totalSpent = orders.reduce(
     (sum, order) => sum + Number(order.totalAmount || 0),
@@ -104,7 +128,9 @@ function CustomerMyOrders() {
         <nav className="co-nav">
           <Link to="/">Home</Link>
           <Link to="/marketplace">Marketplace</Link>
-          <Link to="/customer/my-orders" className="co-active">My Orders</Link>
+          <Link to="/customer/my-orders" className="co-active">
+            My Orders
+          </Link>
         </nav>
 
         <Link to="/marketplace" className="co-shop-button">
@@ -221,89 +247,138 @@ function CustomerMyOrders() {
           {!loading && !error && orders.length > 0 && (
             <div className="co-order-list">
 
-              {orders.map((order, index) => (
-                <article
-                  className="co-order-card"
-                  key={order.orderId || index}
-                >
+              {orders.map((order, index) => {
+                const currentStep = getTrackingStep(order.status)
+                const isRejected = currentStep === -1
 
-                  <div className="co-order-header">
-                    <div>
-                      <span className="co-order-label">ORDER ID</span>
-                      <h3>#{order.orderId}</h3>
-                      <p>{formatDate(order.orderDate)}</p>
+                return (
+                  <article
+                    className="co-order-card"
+                    key={order.orderId || index}
+                  >
+
+                    <div className="co-order-header">
+                      <div>
+                        <span className="co-order-label">ORDER ID</span>
+                        <h3>#{order.orderId}</h3>
+                        <p>{formatDate(order.orderDate)}</p>
+                      </div>
+
+                      <span className={`co-status ${getStatusClass(order.status)}`}>
+                        <span className="co-status-dot"></span>
+                        {order.status || 'PENDING'}
+                      </span>
                     </div>
 
-                    <span className={`co-status ${getStatusClass(order.status)}`}>
-                      <span className="co-status-dot"></span>
-                      {order.status || 'PENDING'}
-                    </span>
-                  </div>
+                    <div className="co-product-row">
 
-                  <div className="co-product-row">
+                      <div className="co-product-icon">🌿</div>
 
-                    <div className="co-product-icon">🌿</div>
+                      <div className="co-product-info">
+                        <span className="co-product-category">
+                          {order.category || 'Farm Product'}
+                        </span>
 
-                    <div className="co-product-info">
-                      <span className="co-product-category">
-                        {order.category || 'Farm Product'}
-                      </span>
+                        <h3>{order.productName}</h3>
 
-                      <h3>{order.productName}</h3>
+                        <p>
+                          Quantity: {order.quantity} {order.unit || 'units'}
+                        </p>
+                      </div>
 
-                      <p>
-                        Quantity: {order.quantity} {order.unit || 'units'}
+                      <div className="co-price-block">
+                        <span>Price per unit</span>
+                        <strong>
+                          ₹{Number(order.unitPrice || 0).toFixed(2)}
+                        </strong>
+                      </div>
+
+                      <div className="co-total-block">
+                        <span>Order Total</span>
+                        <strong>
+                          ₹{Number(order.totalAmount || 0).toFixed(2)}
+                        </strong>
+                      </div>
+
+                    </div>
+
+                    {/* ORDER TRACKING */}
+
+                    <div className="co-tracking">
+                      <h3>🚚 Order Tracking</h3>
+
+                      {isRejected ? (
+                        <div className="co-rejected-message">
+                          <span>✕</span>
+                          <div>
+                            <strong>Order Rejected</strong>
+                            <p>
+                              This order was rejected by the farmer.
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="co-tracking-timeline">
+                          {trackingSteps.map((step, stepIndex) => {
+                            const completed = stepIndex <= currentStep
+                            const active = stepIndex === currentStep
+
+                            return (
+                              <div
+                                className={`co-tracking-step
+                                  ${completed ? 'completed' : ''}
+                                  ${active ? 'active' : ''}`}
+                                key={step.status}
+                              >
+                                <div className="co-tracking-circle">
+                                  {completed ? '✓' : step.icon}
+                                </div>
+
+                                <span>{step.label}</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+
+                      <p className="co-tracking-note">
+                        Current status: <strong>{order.status || 'PENDING'}</strong>
                       </p>
                     </div>
 
-                    <div className="co-price-block">
-                      <span>Price per unit</span>
-                      <strong>
-                        ₹{Number(order.unitPrice || 0).toFixed(2)}
-                      </strong>
+                    <div className="co-delivery-row">
+
+                      <div className="co-delivery-info">
+                        <span className="co-delivery-icon">📍</span>
+
+                        <div>
+                          <strong>Delivery Address</strong>
+                          <p>
+                            {order.deliveryAddress || 'Address not available'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="co-customer-info">
+                        <span>👤 {order.customerName}</span>
+                        <span>📞 {order.customerMobile}</span>
+                      </div>
+
                     </div>
 
-                    <div className="co-total-block">
-                      <span>Order Total</span>
+                    <div className="co-order-footer">
+                      <span>
+                        🌱 Thank you for supporting local farmers!
+                      </span>
+
                       <strong>
                         ₹{Number(order.totalAmount || 0).toFixed(2)}
                       </strong>
                     </div>
 
-                  </div>
-
-                  <div className="co-delivery-row">
-
-                    <div className="co-delivery-info">
-                      <span className="co-delivery-icon">📍</span>
-
-                      <div>
-                        <strong>Delivery Address</strong>
-                        <p>
-                          {order.deliveryAddress || 'Address not available'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="co-customer-info">
-                      <span>👤 {order.customerName}</span>
-                      <span>📞 {order.customerMobile}</span>
-                    </div>
-
-                  </div>
-
-                  <div className="co-order-footer">
-                    <span>
-                      🌱 Thank you for supporting local farmers!
-                    </span>
-
-                    <strong>
-                      ₹{Number(order.totalAmount || 0).toFixed(2)}
-                    </strong>
-                  </div>
-
-                </article>
-              ))}
+                  </article>
+                )
+              })}
 
             </div>
           )}

@@ -4,11 +4,11 @@ import './CustomerMarketplace.css'
 
 const API_URL = 'http://localhost:8080/api/products/all'
 const ORDER_API = 'http://localhost:8080/api/orders'
+const REVIEW_API_URL = 'http://localhost:8080/api/reviews'
 
 const fallbackImage =
   'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=80'
 
-// Individual product images
 const productImages = {
   tomato: 'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=700&q=80',
   potato: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=700&q=80',
@@ -71,6 +71,26 @@ function getProductImage(product) {
   return productImages[name] || fallbackImage
 }
 
+function getErrorMessage(data, fallback) {
+  if (typeof data === 'string' && data.trim()) {
+    try {
+      const parsed = JSON.parse(data)
+      if (parsed && typeof parsed === 'object') {
+        return getErrorMessage(parsed, fallback)
+      }
+    } catch {
+      return data
+    }
+
+    return data
+  }
+
+  if (data?.message) return data.message
+  if (data?.error) return data.error
+
+  return fallback
+}
+
 function CustomerMarketplace() {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
@@ -86,6 +106,21 @@ function CustomerMarketplace() {
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [placingOrder, setPlacingOrder] = useState(false)
   const [checkoutError, setCheckoutError] = useState('')
+
+  // Reviews state
+  const [reviewsByProduct, setReviewsByProduct] = useState({})
+  const [reviewModalProduct, setReviewModalProduct] = useState(null)
+  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewComment, setReviewComment] = useState('')
+  const [editingReview, setEditingReview] = useState(false)
+  const [savingReview, setSavingReview] = useState(false)
+  const [reviewLoading, setReviewLoading] = useState(false)
+  const [reviewError, setReviewError] = useState('')
+  const [reviewSuccess, setReviewSuccess] = useState('')
+
+  const customerId = Number(localStorage.getItem('customerId'))
+  const customerToken = localStorage.getItem('customerToken')
+  const isCustomerLoggedIn = Boolean(customerToken && customerId)
 
   const [customer, setCustomer] = useState({
     customerName: localStorage.getItem('customerName') || '',
@@ -134,6 +169,80 @@ function CustomerMarketplace() {
 
     loadProducts()
   }, [])
+
+  // Load reviews for all products after products are fetched
+  useEffect(() => {
+    if (products.length === 0) return
+
+    let cancelled = false
+
+    const loadAllReviews = async () => {
+      const results = await Promise.all(
+        products.map(async product => {
+          try {
+            const response = await fetch(
+              `${REVIEW_API_URL}/product/${product.id}`
+            )
+
+            if (!response.ok) {
+              return { productId: product.id, reviews: [] }
+            }
+
+            const data = await response.json()
+
+            return {
+              productId: product.id,
+              reviews: Array.isArray(data) ? data : []
+            }
+          } catch (err) {
+            console.error(`Reviews fetch error for product ${product.id}:`, err)
+            return { productId: product.id, reviews: [] }
+          }
+        })
+      )
+
+      if (!cancelled) {
+        const updatedReviews = {}
+
+        results.forEach(result => {
+          updatedReviews[result.productId] = result.reviews
+        })
+
+        setReviewsByProduct(updatedReviews)
+      }
+    }
+
+    loadAllReviews()
+
+    return () => {
+      cancelled = true
+    }
+  }, [products])
+
+  const fetchReviewsForProduct = async productId => {
+    try {
+      const response = await fetch(
+        `${REVIEW_API_URL}/product/${productId}`
+      )
+
+      if (!response.ok) {
+        throw new Error('Unable to load reviews.')
+      }
+
+      const data = await response.json()
+      const reviews = Array.isArray(data) ? data : []
+
+      setReviewsByProduct(previous => ({
+        ...previous,
+        [productId]: reviews
+      }))
+
+      return reviews
+    } catch (err) {
+      console.error('Review fetch error:', err)
+      throw err
+    }
+  }
 
   const categories = useMemo(() => {
     const unique = [
@@ -251,7 +360,239 @@ function CustomerMarketplace() {
     }))
   }
 
-  // Place Order Function
+  // Open review modal
+  const openReviewModal = async product => {
+    setReviewModalProduct(product)
+    setReviewRating(5)
+    setReviewComment('')
+    setEditingReview(false)
+    setReviewError('')
+    setReviewSuccess('')
+    setReviewLoading(true)
+
+    try {
+      await fetchReviewsForProduct(product.id)
+    } catch (err) {
+      setReviewError(err.message || 'Unable to load reviews.')
+    } finally {
+      setReviewLoading(false)
+    }
+  }
+
+  const closeReviewModal = () => {
+    if (savingReview) return
+
+    setReviewModalProduct(null)
+    setReviewRating(5)
+    setReviewComment('')
+    setEditingReview(false)
+    setReviewError('')
+    setReviewSuccess('')
+  }
+
+  const currentProductReviews = reviewModalProduct
+    ? reviewsByProduct[reviewModalProduct.id] || []
+    : []
+
+  const myReview = currentProductReviews.find(
+    review => Number(review.customerId) === customerId
+  )
+
+  // Add or update review
+  const handleSubmitReview = async e => {
+    e.preventDefault()
+
+    if (!isCustomerLoggedIn) {
+      setReviewError('Please login as a customer before writing a review.')
+      return
+    }
+
+    if (!reviewModalProduct) return
+
+    if (!reviewComment.trim()) {
+      setReviewError('Please enter your review comment.')
+      return
+    }
+
+    if (reviewRating < 1 || reviewRating > 5) {
+      setReviewError('Please select a rating between 1 and 5.')
+      return
+    }
+
+    setSavingReview(true)
+    setReviewError('')
+    setReviewSuccess('')
+
+    const reviewData = {
+      rating: Number(reviewRating),
+      comment: reviewComment.trim()
+    }
+
+    try {
+      const isEditing = Boolean(myReview && editingReview)
+
+      const url = isEditing
+        ? `${REVIEW_API_URL}/${myReview.id}`
+        : `${REVIEW_API_URL}/product/${reviewModalProduct.id}`
+
+      const response = await fetch(url, {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${customerToken}`
+        },
+        body: JSON.stringify(reviewData)
+      })
+
+      if (!response.ok) {
+        const responseText = await response.text()
+        throw new Error(
+          getErrorMessage(responseText, 'Unable to save your review.')
+        )
+      }
+
+      await fetchReviewsForProduct(reviewModalProduct.id)
+
+      setEditingReview(false)
+      setReviewComment('')
+      setReviewRating(5)
+      setReviewSuccess(
+        isEditing
+          ? 'Your review has been updated successfully!'
+          : 'Your review has been submitted successfully!'
+      )
+    } catch (err) {
+      console.error('Review save error:', err)
+      setReviewError(err.message || 'Unable to save your review.')
+    } finally {
+      setSavingReview(false)
+    }
+  }
+
+  // Delete own review
+  const handleDeleteReview = async () => {
+    if (!myReview || !customerToken) return
+
+    const confirmed = window.confirm(
+      'Are you sure you want to delete your review?'
+    )
+
+    if (!confirmed) return
+
+    setSavingReview(true)
+    setReviewError('')
+    setReviewSuccess('')
+
+    try {
+      const response = await fetch(
+        `${REVIEW_API_URL}/${myReview.id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${customerToken}`
+          }
+        }
+      )
+
+      if (!response.ok) {
+        const responseText = await response.text()
+        throw new Error(
+          getErrorMessage(responseText, 'Unable to delete your review.')
+        )
+      }
+
+      await fetchReviewsForProduct(reviewModalProduct.id)
+      setEditingReview(false)
+      setReviewComment('')
+      setReviewRating(5)
+      setReviewSuccess('Your review has been deleted successfully!')
+    } catch (err) {
+      console.error('Review delete error:', err)
+      setReviewError(err.message || 'Unable to delete your review.')
+    } finally {
+      setSavingReview(false)
+    }
+  }
+
+  // Place orders directly without online payment
+  const placeOrders = async (itemsToOrder, token) => {
+    const failedItems = []
+    let successfulOrders = 0
+
+    for (const item of itemsToOrder) {
+      const product = item.product
+
+      if (!product.farmer?.id) {
+        failedItems.push(item)
+        continue
+      }
+
+      const orderData = {
+        farmerId: Number(product.farmer.id),
+        productId: Number(product.id),
+        customerName: customer.customerName.trim(),
+        customerEmail: customer.customerEmail.trim(),
+        customerMobile: customer.customerMobile.trim(),
+        deliveryAddress: customer.deliveryAddress.trim(),
+        quantity: Number(item.quantity)
+      }
+
+      try {
+        const response = await fetch(ORDER_API, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(orderData)
+        })
+
+        if (!response.ok) {
+          const responseText = await response.text()
+          throw new Error(
+            getErrorMessage(responseText, 'Order could not be placed.')
+          )
+        }
+
+        localStorage.setItem('customerEmail', orderData.customerEmail)
+        localStorage.setItem('customerName', orderData.customerName)
+
+        successfulOrders++
+      } catch (err) {
+        console.error('Order error:', err)
+        failedItems.push(item)
+      }
+    }
+
+    await fetchProducts()
+
+    if (failedItems.length === 0) {
+      setCart({})
+      setCheckoutOpen(false)
+      setCartOpen(false)
+
+      setCustomer(previous => ({
+        ...previous,
+        customerMobile: '',
+        deliveryAddress: ''
+      }))
+
+      alert(`${successfulOrders} order(s) placed successfully!`)
+    } else {
+      const remainingCart = {}
+
+      failedItems.forEach(item => {
+        remainingCart[item.product.id] = item
+      })
+
+      setCart(remainingCart)
+
+      setCheckoutError(
+        `${successfulOrders} order(s) placed successfully. ${failedItems.length} item(s) could not be ordered. Please try again.`
+      )
+    }
+  }
+
   const handlePlaceOrder = async e => {
     e.preventDefault()
 
@@ -260,97 +601,43 @@ function CustomerMarketplace() {
       return
     }
 
-    const customerToken = localStorage.getItem('customerToken')
+    const token = localStorage.getItem('customerToken')
 
-    if (!customerToken) {
+    if (!token) {
       setCheckoutError('Please login as a customer before placing an order.')
+      return
+    }
+
+    if (
+      !customer.customerName.trim() ||
+      !customer.customerEmail.trim() ||
+      !customer.customerMobile.trim() ||
+      !customer.deliveryAddress.trim()
+    ) {
+      setCheckoutError('Please fill in all delivery details.')
+      return
+    }
+
+    if (!/^[0-9]{10}$/.test(customer.customerMobile.trim())) {
+      setCheckoutError('Please enter a valid 10 digit mobile number.')
       return
     }
 
     setPlacingOrder(true)
     setCheckoutError('')
 
-    const failedItems = []
-    let successfulOrders = 0
+    const itemsToOrder = cartItems.map(item => ({
+      ...item,
+      product: { ...item.product }
+    }))
 
     try {
-      for (const item of cartItems) {
-        const product = item.product
-
-        if (!product.farmer?.id) {
-          failedItems.push(item)
-          continue
-        }
-
-        const orderData = {
-          farmerId: Number(product.farmer.id),
-          productId: Number(product.id),
-          customerName: customer.customerName.trim(),
-          customerEmail: customer.customerEmail.trim(),
-          customerMobile: customer.customerMobile.trim(),
-          deliveryAddress: customer.deliveryAddress.trim(),
-          quantity: Number(item.quantity)
-        }
-
-        try {
-          const response = await fetch(ORDER_API, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${customerToken}`
-            },
-            body: JSON.stringify(orderData)
-          })
-
-          if (!response.ok) {
-            const message = await response.text()
-            throw new Error(message || 'Order could not be placed.')
-          }
-
-          localStorage.setItem('customerEmail', orderData.customerEmail)
-          localStorage.setItem('customerName', orderData.customerName)
-
-          successfulOrders++
-        } catch (err) {
-          console.error('Order error:', err)
-          failedItems.push(item)
-        }
-      }
-
-      await fetchProducts()
-
-      if (failedItems.length === 0) {
-        setCart({})
-        setCheckoutOpen(false)
-        setCartOpen(false)
-
-        setCustomer(previous => ({
-          ...previous,
-          customerMobile: '',
-          deliveryAddress: ''
-        }))
-
-        alert(`Success! ${successfulOrders} order(s) placed successfully.`)
-      } else {
-        const remainingCart = {}
-
-        failedItems.forEach(item => {
-          remainingCart[item.product.id] = item
-        })
-
-        setCart(remainingCart)
-        setCheckoutOpen(false)
-
-        setCheckoutError(
-          `${successfulOrders} order(s) placed successfully. ${failedItems.length} item(s) could not be ordered.`
-        )
-
-        alert(
-          `${successfulOrders} order(s) placed. ${failedItems.length} item(s) failed.`
-        )
-      }
+      await placeOrders(itemsToOrder, token)
     } catch (err) {
-      setCheckoutError(err.message || 'Something went wrong.')
+      console.error('Order placement error:', err)
+      setCheckoutError(
+        err.message || 'Unable to place order. Please try again.'
+      )
     } finally {
       setPlacingOrder(false)
     }
@@ -362,8 +649,7 @@ function CustomerMarketplace() {
     setPriceFilter('all')
     setSortBy('default')
   }
-
-  return (
+    return (
     <div className="marketplace">
       <header className="market-header">
         <Link to="/" className="market-logo">
@@ -623,6 +909,18 @@ function CustomerMarketplace() {
                     const inCart = cart[product.id]?.quantity || 0
                     const outOfStock = stock <= 0
 
+                    const productReviews =
+                      reviewsByProduct[product.id] || []
+
+                    const reviewCount = productReviews.length
+
+                    const averageRating = reviewCount
+                      ? productReviews.reduce(
+                          (sum, review) => sum + Number(review.rating || 0),
+                          0
+                        ) / reviewCount
+                      : 0
+
                     return (
                       <article className="market-product-card" key={product.id}>
                         <div className="market-product-image">
@@ -652,6 +950,32 @@ function CustomerMarketplace() {
                           <p className="market-description">
                             {product.description || 'Fresh farm product'}
                           </p>
+
+                          <div className="market-rating-summary">
+                            <span className="market-rating-stars">
+                              {reviewCount
+                                ? '★'.repeat(Math.round(averageRating)) +
+                                  '☆'.repeat(5 - Math.round(averageRating))
+                                : '☆☆☆☆☆'}
+                            </span>
+
+                            <strong>
+                              {reviewCount ? averageRating.toFixed(1) : 'New'}
+                            </strong>
+
+                            <span>
+                              ({reviewCount}{' '}
+                              {reviewCount === 1 ? 'review' : 'reviews'})
+                            </span>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="market-review-button"
+                            onClick={() => openReviewModal(product)}
+                          >
+                            ⭐ View Reviews / Write a Review
+                          </button>
 
                           <div className="market-stock">
                             <span>Available Stock</span>
@@ -700,8 +1024,7 @@ function CustomerMarketplace() {
           </p>
         </section>
       </main>
-
-      <footer className="market-footer">
+            <footer className="market-footer">
         <div>
           <strong>🌾 KrishiConnect</strong>
           <p>Fresh from farms, straight to your home.</p>
@@ -709,6 +1032,228 @@ function CustomerMarketplace() {
 
         <span>© 2026 KrishiConnect. All rights reserved.</span>
       </footer>
+
+      {/* Reviews Modal */}
+      {reviewModalProduct && (
+        <div
+          className="market-review-overlay"
+          onClick={closeReviewModal}
+        >
+          <section
+            className="market-review-modal"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="market-review-modal-header">
+              <div>
+                <span>PRODUCT REVIEWS</span>
+                <h2>{reviewModalProduct.productName}</h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeReviewModal}
+                disabled={savingReview}
+                aria-label="Close reviews"
+              >
+                ✕
+              </button>
+            </div>
+
+            {reviewError && (
+              <div className="market-review-alert error">
+                {reviewError}
+              </div>
+            )}
+
+            {reviewSuccess && (
+              <div className="market-review-alert success">
+                {reviewSuccess}
+              </div>
+            )}
+
+            {reviewLoading ? (
+              <div className="market-review-loading">
+                <div className="market-spinner"></div>
+                <p>Loading customer reviews...</p>
+              </div>
+            ) : (
+              <div className="market-review-content">
+                <div className="market-review-list">
+                  <h3>
+                    Customer Reviews ({currentProductReviews.length})
+                  </h3>
+
+                  {currentProductReviews.length === 0 ? (
+                    <div className="market-no-reviews">
+                      <span>⭐</span>
+                      <p>No reviews yet. Be the first to review this product!</p>
+                    </div>
+                  ) : (
+                    currentProductReviews.map(review => (
+                      <article
+                        className="market-review-item"
+                        key={review.id}
+                      >
+                        <div className="market-review-item-top">
+                          <strong>
+                            {review.customerName || 'Customer'}
+                          </strong>
+
+                          <span className="market-review-item-stars">
+                            {'★'.repeat(Number(review.rating) || 0)}
+                            {'☆'.repeat(5 - (Number(review.rating) || 0))}
+                          </span>
+                        </div>
+
+                        <p>{review.comment}</p>
+
+                        {review.createdAt && (
+                          <small>
+                            {new Date(review.createdAt).toLocaleDateString()}
+                          </small>
+                        )}
+
+                        {Number(review.customerId) === customerId && (
+                          <span className="market-my-review-label">
+                            Your Review
+                          </span>
+                        )}
+                      </article>
+                    ))
+                  )}
+                </div>
+
+                <div className="market-review-form-section">
+                  {!isCustomerLoggedIn ? (
+                    <div className="market-review-login-message">
+                      <h3>Login Required</h3>
+                      <p>
+                        Please login with your customer account to write a
+                        review and rating.
+                      </p>
+                      <Link to="/customer-login">
+                        Customer Login →
+                      </Link>
+                    </div>
+                  ) : myReview && !editingReview ? (
+                    <div className="market-own-review-actions">
+                      <h3>Your Review</h3>
+                      <p>
+                        You have already submitted a review for this product.
+                        You can edit or delete your review.
+                      </p>
+
+                      <div>
+                        <button
+                          type="button"
+                          className="market-review-edit-button"
+                          onClick={() => {
+                            setReviewRating(Number(myReview.rating) || 5)
+                            setReviewComment(myReview.comment || '')
+                            setEditingReview(true)
+                            setReviewError('')
+                            setReviewSuccess('')
+                          }}
+                        >
+                          ✏️ Edit Review
+                        </button>
+
+                        <button
+                          type="button"
+                          className="market-review-delete-button"
+                          onClick={handleDeleteReview}
+                          disabled={savingReview}
+                        >
+                          {savingReview ? 'Deleting...' : '🗑 Delete Review'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <h3>
+                        {editingReview ? 'Edit Your Review' : 'Write a Review'}
+                      </h3>
+
+                      <form
+                        className="market-review-form"
+                        onSubmit={handleSubmitReview}
+                      >
+                        <label>Choose Your Rating</label>
+
+                        <div className="market-star-picker">
+                          {[1, 2, 3, 4, 5].map(star => (
+                            <button
+                              key={star}
+                              type="button"
+                              className={
+                                star <= reviewRating ? 'selected' : ''
+                              }
+                              onClick={() => setReviewRating(star)}
+                              aria-label={`${star} star rating`}
+                            >
+                              ★
+                            </button>
+                          ))}
+                        </div>
+
+                        <span className="market-rating-hint">
+                          {reviewRating} out of 5 stars
+                        </span>
+
+                        <label htmlFor="market-review-comment">
+                          Your Comment
+                        </label>
+
+                        <textarea
+                          id="market-review-comment"
+                          value={reviewComment}
+                          onChange={e => setReviewComment(e.target.value)}
+                          placeholder="Share your experience with this product..."
+                          maxLength={1000}
+                          rows={4}
+                          required
+                        />
+
+                        <small className="market-review-char-count">
+                          {reviewComment.length}/1000 characters
+                        </small>
+
+                        <button
+                          type="submit"
+                          className="market-review-submit"
+                          disabled={savingReview}
+                        >
+                          {savingReview
+                            ? 'Saving Review...'
+                            : editingReview
+                            ? 'Update Review'
+                            : 'Submit Review'}
+                        </button>
+
+                        {editingReview && (
+                          <button
+                            type="button"
+                            className="market-review-cancel"
+                            onClick={() => {
+                              setEditingReview(false)
+                              setReviewComment('')
+                              setReviewRating(5)
+                              setReviewError('')
+                            }}
+                            disabled={savingReview}
+                          >
+                            Cancel Editing
+                          </button>
+                        )}
+                      </form>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       {cartOpen && (
         <div
@@ -831,7 +1376,7 @@ function CustomerMarketplace() {
                     disabled={placingOrder}
                   >
                     {placingOrder
-                      ? 'Placing Your Order...'
+                      ? 'Placing Order...'
                       : `Place Order • ₹${cartTotal.toFixed(2)}`}
                   </button>
                 </form>
@@ -848,8 +1393,7 @@ function CustomerMarketplace() {
                 </button>
 
                 <p className="market-checkout-description">
-                  Online payment is not integrated yet. This step places
-                  an order request with the farmer.
+                  Your order will be placed directly with the farmer.
                 </p>
               </div>
             ) : (

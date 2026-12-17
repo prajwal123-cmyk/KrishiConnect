@@ -65,6 +65,12 @@ public class SecurityConfig {
                     "/api/admin/login"
                 ).permitAll()
 
+                // Payment flows are customer-only
+                .requestMatchers(
+                    "/api/create-order",
+                    "/api/verify-payment"
+                ).hasRole("CUSTOMER")
+
                 // Public marketplace product APIs
                 .requestMatchers(
                     HttpMethod.GET,
@@ -72,6 +78,28 @@ public class SecurityConfig {
                     "/api/products/category/**",
                     "/api/products/search"
                 ).permitAll()
+
+                // Public product reviews
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/reviews/product/**"
+                ).permitAll()
+
+                // Only customers can add, update or delete reviews
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/reviews/**"
+                ).hasRole("CUSTOMER")
+
+                .requestMatchers(
+                    HttpMethod.PUT,
+                    "/api/reviews/**"
+                ).hasRole("CUSTOMER")
+
+                .requestMatchers(
+                    HttpMethod.DELETE,
+                    "/api/reviews/**"
+                ).hasRole("CUSTOMER")
 
                 // Admin-only APIs
                 .requestMatchers(
@@ -85,7 +113,8 @@ public class SecurityConfig {
                     "/api/products/add/**",
                     "/api/products/farmer/**",
                     "/api/products/update/**",
-                    "/api/products/delete/**"
+                    "/api/products/delete/**",
+                    "/api/products/stock/**"
                 ).hasRole("FARMER")
 
                 // All remaining APIs require authentication

@@ -4,6 +4,7 @@ package com.krishiconnect.krishiconnect_backend.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.krishiconnect.krishiconnect_backend.entity.Farmer;
 import com.krishiconnect.krishiconnect_backend.entity.Product;
@@ -97,6 +98,36 @@ public class ProductService {
         existingProduct.setUnit(updatedProduct.getUnit());
 
         return productRepository.save(existingProduct);
+    }
+
+    // Manually update product stock
+    @Transactional
+    public Product updateStock(
+            Long productId,
+            String farmerEmail,
+            Integer newQuantity) {
+
+        if (newQuantity == null || newQuantity < 0) {
+            throw new RuntimeException(
+                    "Stock quantity cannot be negative");
+        }
+
+        Farmer farmer = findFarmerByEmail(farmerEmail);
+
+        Product product = productRepository.findByIdForUpdate(productId)
+                .orElseThrow(() ->
+                        new RuntimeException("Product not found"));
+
+        if (product.getFarmer() == null ||
+                !product.getFarmer().getId().equals(farmer.getId())) {
+
+            throw new RuntimeException(
+                    "You are not authorized to update this product stock");
+        }
+
+        product.setQuantity(newQuantity);
+
+        return productRepository.save(product);
     }
 
     // Delete Product

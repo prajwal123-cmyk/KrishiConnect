@@ -4,6 +4,7 @@ package com.krishiconnect.krishiconnect_backend.service;
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +13,7 @@ import com.krishiconnect.krishiconnect_backend.dto.OrderResponse;
 import com.krishiconnect.krishiconnect_backend.entity.Farmer;
 import com.krishiconnect.krishiconnect_backend.entity.Order;
 import com.krishiconnect.krishiconnect_backend.entity.Product;
+import com.krishiconnect.krishiconnect_backend.event.OrderStatusChangedEvent;
 import com.krishiconnect.krishiconnect_backend.repository.FarmerRepository;
 import com.krishiconnect.krishiconnect_backend.repository.OrderRepository;
 import com.krishiconnect.krishiconnect_backend.repository.ProductRepository;
@@ -22,32 +24,49 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final FarmerRepository farmerRepository;
     private final ProductRepository productRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public OrderService(
             OrderRepository orderRepository,
             FarmerRepository farmerRepository,
-            ProductRepository productRepository) {
+            ProductRepository productRepository,
+            ApplicationEventPublisher eventPublisher) {
+
         this.orderRepository = orderRepository;
         this.farmerRepository = farmerRepository;
         this.productRepository = productRepository;
+        this.eventPublisher = eventPublisher;
     }
 
-    // Create new order
+    // Create new order with automatic stock deduction
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request) {
+
+        if (request.getQuantity() == null || request.getQuantity() <= 0) {
+            throw new RuntimeException(
+                    "Order quantity must be greater than zero");
+        }
 
         Farmer farmer = farmerRepository.findById(request.getFarmerId())
                 .orElseThrow(() -> new RuntimeException("Farmer not found"));
 
-        Product product = productRepository.findById(request.getProductId())
+        Product product = productRepository.findByIdForUpdate(
+                request.getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        if (!product.getFarmer().getId().equals(farmer.getId())) {
-            throw new RuntimeException("Product does not belong to this farmer");
+        if (product.getFarmer() == null ||
+                !product.getFarmer().getId().equals(farmer.getId())) {
+            throw new RuntimeException(
+                    "Product does not belong to this farmer");
         }
 
-        if (request.getQuantity() > product.getQuantity()) {
-            throw new RuntimeException("Insufficient product quantity");
+        Integer availableStock = product.getQuantity();
+
+        if (availableStock == null ||
+                request.getQuantity() > availableStock) {
+            throw new RuntimeException(
+                    "Insufficient stock! Available quantity: " +
+                    (availableStock == null ? 0 : availableStock));
         }
 
         BigDecimal total = product.getPrice().multiply(
@@ -66,15 +85,22 @@ public class OrderService {
         order.setFarmer(farmer);
         order.setProduct(product);
 
-        product.setQuantity(product.getQuantity() - request.getQuantity());
+        // Automatically reduce stock
+        product.setQuantity(availableStock - request.getQuantity());
         productRepository.save(product);
 
+        // Save order
         Order savedOrder = orderRepository.save(order);
 
-        return convertToResponse(savedOrder);
+        OrderResponse response = convertToResponse(savedOrder);
+
+        // Existing admin notification
+        eventPublisher.publishEvent(response);
+
+        return response;
     }
 
-    // Admin: Get all orders from database
+    // Admin: Get all orders
     @Transactional(readOnly = true)
     public List<OrderResponse> getAllOrdersForAdmin() {
 
@@ -85,6 +111,7 @@ public class OrderService {
     }
 
     // Get all orders of a farmer
+    @Transactional(readOnly = true)
     public List<OrderResponse> getFarmerOrders(Long farmerId) {
 
         return orderRepository.findByFarmerId(farmerId)
@@ -93,7 +120,8 @@ public class OrderService {
                 .toList();
     }
 
-    // Get all orders of a customer by email
+    // Get all orders of a customer
+    @Transactional(readOnly = true)
     public List<OrderResponse> getCustomerOrders(String email) {
 
         return orderRepository.findByCustomerEmailIgnoreCase(email)
@@ -103,6 +131,7 @@ public class OrderService {
     }
 
     // Get orders by status
+    @Transactional(readOnly = true)
     public List<OrderResponse> getOrdersByStatus(
             Long farmerId, String status) {
 
@@ -113,27 +142,77 @@ public class OrderService {
                 .toList();
     }
 
-    // Update order status
+    // Update order status and restore stock when rejected
     @Transactional
     public OrderResponse updateOrderStatus(
             Long orderId, Long farmerId, String status) {
 
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found"));
 
         if (!order.getFarmer().getId().equals(farmerId)) {
             throw new RuntimeException("You are not authorized");
         }
 
-        String newStatus = status.toUpperCase();
+        if (status == null || status.isBlank()) {
+            throw new RuntimeException("Order status is required");
+        }
 
-        if (!List.of("ACCEPTED", "REJECTED", "DELIVERED").contains(newStatus)) {
+        String newStatus = status.trim().toUpperCase();
+        String currentStatus = order.getStatus().toUpperCase();
+
+        if (!List.of("ACCEPTED", "REJECTED", "DELIVERED")
+                .contains(newStatus)) {
             throw new RuntimeException("Invalid order status");
+        }
+
+        // Same status: no duplicate email or stock restoration
+        if (currentStatus.equals(newStatus)) {
+            return convertToResponse(order);
+        }
+
+        // Rejected and delivered orders are terminal
+        if ("REJECTED".equals(currentStatus) ||
+                "DELIVERED".equals(currentStatus)) {
+            throw new RuntimeException(
+                    "This order status cannot be changed");
+        }
+
+        // Restore stock exactly once when rejected
+        if ("REJECTED".equals(newStatus) &&
+                !order.isStockRestored()) {
+
+            Product product = productRepository.findByIdForUpdate(
+                    order.getProduct().getId())
+                    .orElseThrow(() -> new RuntimeException(
+                            "Product not found"));
+
+            int currentStock = product.getQuantity() == null
+                    ? 0 : product.getQuantity();
+
+            product.setQuantity(currentStock + order.getQuantity());
+
+            productRepository.save(product);
+
+            order.setStockRestored(true);
         }
 
         order.setStatus(newStatus);
 
-        return convertToResponse(orderRepository.save(order));
+        Order updatedOrder = orderRepository.save(order);
+
+        OrderResponse response = convertToResponse(updatedOrder);
+
+        // Send customer email only for ACCEPTED or REJECTED
+        // Email listener runs after successful transaction commit
+        if ("ACCEPTED".equals(newStatus) ||
+                "REJECTED".equals(newStatus)) {
+
+            eventPublisher.publishEvent(
+                    new OrderStatusChangedEvent(response));
+        }
+
+        return response;
     }
 
     // Convert Order entity into response DTO

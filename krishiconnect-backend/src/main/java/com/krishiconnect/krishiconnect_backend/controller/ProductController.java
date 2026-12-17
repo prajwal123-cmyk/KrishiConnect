@@ -120,6 +120,33 @@ public class ProductController {
         return ResponseEntity.ok(response);
     }
 
+    // Manually Update Product Stock
+    @PutMapping("/stock/{productId}")
+    public ResponseEntity<Map<String, Object>> updateStock(
+            @PathVariable Long productId,
+            @RequestBody Map<String, Integer> request,
+            Authentication authentication) {
+
+        String farmerEmail = authentication.getName();
+
+        Integer quantity = request.get("quantity");
+
+        Product updatedProduct = productService.updateStock(
+                productId,
+                farmerEmail,
+                quantity
+        );
+
+        Map<String, Object> response = Map.of(
+                "message", "Product stock updated successfully!",
+                "productId", updatedProduct.getId(),
+                "productName", updatedProduct.getProductName(),
+                "quantity", updatedProduct.getQuantity()
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
     // Delete Product
     @DeleteMapping("/delete/{productId}/{farmerId}")
     public ResponseEntity<Map<String, String>> deleteProduct(

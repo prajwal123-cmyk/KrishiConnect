@@ -736,3 +736,120 @@
     flex-direction: column;
   }
 }
+
+/* Manual Stock Update */
+
+.mp-out-of-stock {
+  color: #c03932;
+}
+
+.mp-out-of-stock i {
+  background: #dc5149;
+}
+
+.mp-stock-editor {
+  margin-top: 14px;
+}
+
+.mp-stock-update-button {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 12px;
+  border: 1px solid #cfe3d0;
+  border-radius: 7px;
+  background: #edf6ec;
+  color: #26733b;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.mp-stock-update-button:hover {
+  background: #dceedd;
+  border-color: #9ac9a0;
+}
+
+.mp-stock-editor form {
+  padding: 13px;
+  background: #f5f9f3;
+  border: 1px solid #e0ebdd;
+  border-radius: 9px;
+}
+
+.mp-stock-editor label {
+  display: block;
+  margin-bottom: 9px;
+  color: #365b3d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mp-stock-input-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.mp-stock-input-row input {
+  width: 100%;
+  min-width: 0;
+  height: 39px;
+  padding: 0 11px;
+  border: 1px solid #d5e2d2;
+  border-radius: 6px;
+  outline: none;
+  background: #ffffff;
+  color: #294532;
+  font-size: 13px;
+}
+
+.mp-stock-input-row input:focus {
+  border-color: #4a9b5b;
+}
+
+.mp-stock-input-row span {
+  color: #657d68;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mp-stock-actions {
+  display: flex;
+  gap: 9px;
+  margin-top: 11px;
+}
+
+.mp-stock-actions button {
+  flex: 1;
+  min-height: 35px;
+  border: none;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.mp-stock-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mp-stock-save {
+  background: #267a42;
+  color: #ffffff;
+}
+
+.mp-stock-save:hover:not(:disabled) {
+  background: #185f31;
+}
+
+.mp-stock-cancel {
+  background: #e8ece7;
+  color: #58675a;
+}
+
+.mp-stock-cancel:hover:not(:disabled) {
+  background: #dce3da;
+}

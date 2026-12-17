@@ -40,7 +40,8 @@ The application provides separate modules for Farmers, Customers, and Administra
 - Browse Agricultural Products
 - Product Marketplace
 - Shopping Cart
-- Place Orders
+- Razorpay Standard Checkout
+- Place orders after payment verification
 - View My Orders
 - View Order Details and Status
 
@@ -257,6 +258,19 @@ Frontend runs locally on:
 http://localhost:5173
 ```
 
+### 5. Configure Razorpay Checkout
+
+Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in
+`krishiconnect-backend/.env` and set `VITE_RAZORPAY_KEY_ID` in
+`krishiconnect-frontend/.env`. Example files are provided in each project
+directory. The backend loads its local `.env` when started from its project
+directory; the frontend reads only the public key ID. Keep the secret out of
+frontend configuration and do not commit either `.env` file.
+
+The customer checkout creates a Razorpay order through `POST /api/create-order`,
+then verifies the returned payment signature through `POST /api/verify-payment`
+before submitting the marketplace orders. A customer login is required.
+
 ## 🔐 Security Features
 
 - JWT-based authentication
@@ -302,7 +316,6 @@ Screenshots of the following pages will be added:
 ## 🚀 Future Enhancements
 
 - Complete database integration for all Admin modules
-- Online Payment Gateway Integration
 - Delivery Tracking
 - Email and SMS Notifications
 - Product Reviews and Ratings

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { API_BASE } from "../config"
 import { Link, useNavigate } from "react-router-dom";
 import "./AdminFarmers.css";
 
@@ -40,7 +41,7 @@ function AdminFarmers() {
       setError("");
 
       const response = await fetch(
-        "https://krishiconnect-0vv3.onrender.com/api/admin/farmers",
+        `${API_BASE}/api/admin/farmers`,
         {
           method: "GET",
           headers: {
@@ -201,7 +202,7 @@ function AdminFarmers() {
       setUpdateSuccess("");
 
       const response = await fetch(
-        `https://krishiconnect-0vv3.onrender.com/api/admin/farmers/${selectedFarmer.id}`,
+        `${API_BASE}/api/admin/farmers/${selectedFarmer.id}`,
         {
           method: "PUT",
           headers: {

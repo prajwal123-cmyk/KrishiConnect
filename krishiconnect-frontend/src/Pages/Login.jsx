@@ -1,5 +1,6 @@
 
 import { useState } from 'react'
+import { API_BASE } from "../config"
 import { Link, useNavigate } from 'react-router-dom'
 import './Login.css'
 
@@ -16,7 +17,7 @@ function Login() {
 
     try {
       const response = await fetch(
-        'https://krishiconnect-0vv3.onrender.com/api/farmers/login',
+        `${API_BASE}/api/farmers/login`,
         {
           method: 'POST',
           headers: {

@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { API_BASE } from "../config"
 import { Link, useNavigate } from 'react-router-dom'
 import './Dashboard.css'
 
@@ -22,7 +23,7 @@ function Dashboard() {
 
       try {
         const response = await fetch(
-          `https://krishiconnect-0vv3.onrender.com/api/products/farmer/${farmerId}`,
+          `${API_BASE}/api/products/farmer/${farmerId}`,
           {
             method: 'GET',
             headers: {

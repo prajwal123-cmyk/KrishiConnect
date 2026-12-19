@@ -1,5 +1,6 @@
 
 import { Link, useNavigate } from 'react-router-dom'
+import { API_BASE } from "../config"
 import { useState, useEffect } from 'react'
 import './Dashboard.css'
 import './Orders.css'
@@ -40,7 +41,7 @@ function Orders() {
       }
 
       const response = await fetch(
-        `https://krishiconnect-0vv3.onrender.com/api/orders/farmer/${farmerId}`,
+        `${API_BASE}/api/orders/farmer/${farmerId}`,
         {
           method: 'GET',
           headers: {
@@ -83,7 +84,7 @@ function Orders() {
       }
 
       const response = await fetch(
-        `https://krishiconnect-0vv3.onrender.com/api/orders/${orderId}/farmer/${farmerId}/status?status=${status}`,
+        `${API_BASE}/api/orders/${orderId}/farmer/${farmerId}/status?status=${status}`,
         {
           method: 'PUT',
           headers: {

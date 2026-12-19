@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { API_BASE } from "../config"
 import { useNavigate } from 'react-router-dom';
 import './AdminLogin.css';
 
@@ -25,7 +26,7 @@ function AdminLogin() {
             setLoading(true);
 
             const response = await fetch(
-                'https://krishiconnect-0vv3.onrender.com/api/admin/login',
+                `${API_BASE}/api/admin/login`,
                 {
                     method: 'POST',
                     headers: {

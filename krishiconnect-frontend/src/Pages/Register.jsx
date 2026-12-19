@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { API_BASE } from "../config"
 import { Link } from 'react-router-dom'
 import './Register.css'
 
@@ -33,7 +34,7 @@ function Register() {
 
     try {
       const response = await fetch(
-        'https://krishiconnect-0vv3.onrender.com/api/farmers/register',
+        `${API_BASE}/api/farmers/register`,
         {
           method: 'POST',
           headers: {

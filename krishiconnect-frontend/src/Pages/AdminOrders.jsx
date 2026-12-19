@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useCallback } from "react";
+import { API_BASE } from "../config"
 import {
   LayoutDashboard,
   Sprout,
@@ -33,7 +34,7 @@ import {
 import { Link } from "react-router-dom";
 import "./AdminOrders.css";
 
-const API_URL = "https://krishiconnect-0vv3.onrender.com/api/orders/admin/all";
+const API_URL = `${API_BASE}/api/orders/admin/all`;
 
 const statusOptions = [
   "Pending",

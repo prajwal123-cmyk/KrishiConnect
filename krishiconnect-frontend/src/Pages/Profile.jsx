@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { API_BASE } from "../config"
 import { useNavigate } from 'react-router-dom'
 import './Profile.css'
 
@@ -33,7 +34,7 @@ function Profile() {
 
       try {
         const response = await fetch(
-          `https://krishiconnect-0vv3.onrender.com/api/farmers/profile/${farmerId}`,
+          `${API_BASE}/api/farmers/profile/${farmerId}`,
           {
             headers: {
               Authorization: `Bearer ${farmerToken}`,
@@ -75,7 +76,7 @@ function Profile() {
 
     try {
       const response = await fetch(
-        `https://krishiconnect-0vv3.onrender.com/api/farmers/profile/update/${farmerId}`,
+        `${API_BASE}/api/farmers/profile/update/${farmerId}`,
         {
           method: 'PUT',
           headers: {

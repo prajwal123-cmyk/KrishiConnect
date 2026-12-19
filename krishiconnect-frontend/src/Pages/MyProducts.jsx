@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
+import { API_BASE } from "../config"
 import { Link } from 'react-router-dom'
 import './MyProducts.css'
 
@@ -36,7 +37,7 @@ function MyProducts() {
       }
 
       const response = await fetch(
-        `https://krishiconnect-0vv3.onrender.com/api/products/farmer/${farmerId}`,
+        `${API_BASE}/api/products/farmer/${farmerId}`,
         {
           headers: {
             Authorization: `Bearer ${farmerToken}`
@@ -125,7 +126,7 @@ function MyProducts() {
 
     try {
       const response = await fetch(
-        `https://krishiconnect-0vv3.onrender.com/api/products/update/${editingId}/${farmerId}`,
+        `${API_BASE}/api/products/update/${editingId}/${farmerId}`,
         {
           method: 'PUT',
           headers: {
@@ -178,7 +179,7 @@ function MyProducts() {
       setMessage('')
 
       const response = await fetch(
-        `https://krishiconnect-0vv3.onrender.com/api/products/stock/${productId}`,
+        `${API_BASE}/api/products/stock/${productId}`,
         {
           method: 'PUT',
           headers: {
@@ -224,7 +225,7 @@ function MyProducts() {
 
     try {
       const response = await fetch(
-        `https://krishiconnect-0vv3.onrender.com/api/products/delete/${productId}/${farmerId}`,
+        `${API_BASE}/api/products/delete/${productId}/${farmerId}`,
         {
           method: 'DELETE',
           headers: {

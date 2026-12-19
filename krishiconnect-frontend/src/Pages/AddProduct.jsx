@@ -1,5 +1,6 @@
 
 import { useState } from 'react'
+import { API_BASE } from "../config"
 import { Link } from 'react-router-dom'
 import './AddProduct.css'
 
@@ -70,7 +71,7 @@ function AddProduct() {
 
     try {
       const response = await fetch(
-        `https://krishiconnect-0vv3.onrender.com/api/products/add/${farmerId}`,
+        `${API_BASE}/api/products/add/${farmerId}`,
         {
           method: 'POST',
           headers: {

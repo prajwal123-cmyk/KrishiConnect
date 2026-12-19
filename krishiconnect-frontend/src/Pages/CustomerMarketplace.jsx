@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { API_BASE } from "../config"
 import { Link } from 'react-router-dom'
 import './CustomerMarketplace.css'
 
-const API_URL = 'https://krishiconnect-0vv3.onrender.com/api/products/all'
-const ORDER_API = 'https://krishiconnect-0vv3.onrender.com/api/orders'
-const REVIEW_API_URL = 'https://krishiconnect-0vv3.onrender.com/api/reviews'
+const API_URL = `${API_BASE}/api/products/all`
+const ORDER_API = `${API_BASE}/api/orders`
+const REVIEW_API_URL = `${API_BASE}/api/reviews`
 
 const fallbackImage =
   'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=80'

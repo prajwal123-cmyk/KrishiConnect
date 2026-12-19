@@ -1,9 +1,10 @@
 
 import React, { useState } from "react";
+import { API_BASE } from "../config"
 import { Link, useNavigate } from "react-router-dom";
 import "./CustomerLogin.css";
 
-const API_URL = "https://krishiconnect-0vv3.onrender.com/api/customers/login";
+const API_URL = `${API_BASE}/api/customers/login`;
 
 function CustomerLogin() {
   const navigate = useNavigate();

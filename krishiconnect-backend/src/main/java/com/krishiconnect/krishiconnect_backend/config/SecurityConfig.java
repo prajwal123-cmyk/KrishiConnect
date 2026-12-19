@@ -50,12 +50,10 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
 
-                // Allow OPTIONS requests
                 .requestMatchers(
                     HttpMethod.OPTIONS, "/**"
                 ).permitAll()
 
-                // Public registration and login APIs
                 .requestMatchers(
                     "/",
                     "/api/farmers/register",
@@ -65,13 +63,11 @@ public class SecurityConfig {
                     "/api/admin/login"
                 ).permitAll()
 
-                // Payment flows are customer-only
                 .requestMatchers(
                     "/api/create-order",
                     "/api/verify-payment"
                 ).hasRole("CUSTOMER")
 
-                // Public marketplace product APIs
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/products/all",
@@ -79,13 +75,11 @@ public class SecurityConfig {
                     "/api/products/search"
                 ).permitAll()
 
-                // Public product reviews
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/reviews/product/**"
                 ).permitAll()
 
-                // Only customers can add, update or delete reviews
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/reviews/**"
@@ -101,13 +95,11 @@ public class SecurityConfig {
                     "/api/reviews/**"
                 ).hasRole("CUSTOMER")
 
-                // Admin-only APIs
                 .requestMatchers(
                     "/api/admin/**",
                     "/api/orders/admin/**"
                 ).hasRole("ADMIN")
 
-                // Farmer-only APIs
                 .requestMatchers(
                     "/api/farmers/profile/**",
                     "/api/products/add/**",
@@ -117,7 +109,6 @@ public class SecurityConfig {
                     "/api/products/stock/**"
                 ).hasRole("FARMER")
 
-                // All remaining APIs require authentication
                 .anyRequest().authenticated()
             )
 
@@ -139,7 +130,10 @@ public class SecurityConfig {
                 new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-            List.of("http://localhost:5173")
+            List.of(
+                "http://localhost:5173",
+                "https://krishiconnect-production-0c7cd758.up.railway.app"
+            )
         );
 
         configuration.setAllowedMethods(

@@ -345,7 +345,7 @@ Public GitHub source-code publication and complete cloud deployment are planned.
 
 **Authentication:** JWT and Spring Security
 
-**Developer:** [Your Name]
+**Developer:** [Prajwal Somvanshi]
 
 ---
 

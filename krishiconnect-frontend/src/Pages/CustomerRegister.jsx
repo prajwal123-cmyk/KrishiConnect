@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./CustomerRegister.css";
 
-const API_URL = "http://localhost:8080/api/customers/register";
+const API_URL = "https://krishiconnect-0vv3.onrender.com/api/customers/register";
 
 function CustomerRegister() {
   const navigate = useNavigate();

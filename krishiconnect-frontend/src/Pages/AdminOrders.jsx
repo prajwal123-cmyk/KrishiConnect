@@ -33,7 +33,7 @@ import {
 import { Link } from "react-router-dom";
 import "./AdminOrders.css";
 
-const API_URL = "http://localhost:8080/api/orders/admin/all";
+const API_URL = "https://krishiconnect-0vv3.onrender.com/api/orders/admin/all";
 
 const statusOptions = [
   "Pending",

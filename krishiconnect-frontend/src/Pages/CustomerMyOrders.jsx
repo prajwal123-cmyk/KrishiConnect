@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import './CustomerMyOrders.css'
 
-const API_URL = 'http://localhost:8080/api/orders/customer'
+const API_URL = 'https://krishiconnect-0vv3.onrender.com/api/orders/customer'
 
 function CustomerMyOrders() {
   const [orders, setOrders] = useState([])

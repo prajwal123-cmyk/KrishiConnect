@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import './AdminDashboard.css';
 
-const API_URL = 'http://localhost:8080/api/admin/dashboard/stats';
+const API_URL = 'https://krishiconnect-0vv3.onrender.com/api/admin/dashboard/stats';
 
 function AdminDashboard() {
     const navigate = useNavigate();

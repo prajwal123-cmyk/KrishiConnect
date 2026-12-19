@@ -36,7 +36,7 @@ function MyProducts() {
       }
 
       const response = await fetch(
-        `http://localhost:8080/api/products/farmer/${farmerId}`,
+        `https://krishiconnect-0vv3.onrender.com/api/products/farmer/${farmerId}`,
         {
           headers: {
             Authorization: `Bearer ${farmerToken}`
@@ -125,7 +125,7 @@ function MyProducts() {
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/products/update/${editingId}/${farmerId}`,
+        `https://krishiconnect-0vv3.onrender.com/api/products/update/${editingId}/${farmerId}`,
         {
           method: 'PUT',
           headers: {
@@ -178,7 +178,7 @@ function MyProducts() {
       setMessage('')
 
       const response = await fetch(
-        `http://localhost:8080/api/products/stock/${productId}`,
+        `https://krishiconnect-0vv3.onrender.com/api/products/stock/${productId}`,
         {
           method: 'PUT',
           headers: {
@@ -224,7 +224,7 @@ function MyProducts() {
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/products/delete/${productId}/${farmerId}`,
+        `https://krishiconnect-0vv3.onrender.com/api/products/delete/${productId}/${farmerId}`,
         {
           method: 'DELETE',
           headers: {

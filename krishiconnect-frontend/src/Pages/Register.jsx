@@ -33,7 +33,7 @@ function Register() {
 
     try {
       const response = await fetch(
-        'http://localhost:8080/api/farmers/register',
+        'https://krishiconnect-0vv3.onrender.com/api/farmers/register',
         {
           method: 'POST',
           headers: {

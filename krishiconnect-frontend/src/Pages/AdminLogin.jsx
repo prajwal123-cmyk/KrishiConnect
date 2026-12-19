@@ -25,7 +25,7 @@ function AdminLogin() {
             setLoading(true);
 
             const response = await fetch(
-                'http://localhost:8080/api/admin/login',
+                'https://krishiconnect-0vv3.onrender.com/api/admin/login',
                 {
                     method: 'POST',
                     headers: {

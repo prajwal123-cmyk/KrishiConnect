@@ -22,7 +22,7 @@ function Earnings() {
         }
 
         const response = await fetch(
-          `http://localhost:8080/api/orders/farmer/${farmerId}`,
+          `https://krishiconnect-0vv3.onrender.com/api/orders/farmer/${farmerId}`,
           {
             method: 'GET',
             headers: {

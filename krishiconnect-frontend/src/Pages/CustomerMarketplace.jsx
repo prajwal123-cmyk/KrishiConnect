@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import './CustomerMarketplace.css'
 
-const API_URL = 'http://localhost:8080/api/products/all'
-const ORDER_API = 'http://localhost:8080/api/orders'
-const REVIEW_API_URL = 'http://localhost:8080/api/reviews'
+const API_URL = 'https://krishiconnect-0vv3.onrender.com/api/products/all'
+const ORDER_API = 'https://krishiconnect-0vv3.onrender.com/api/orders'
+const REVIEW_API_URL = 'https://krishiconnect-0vv3.onrender.com/api/reviews'
 
 const fallbackImage =
   'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=80'

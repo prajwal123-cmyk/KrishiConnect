@@ -40,7 +40,7 @@ function AdminFarmers() {
       setError("");
 
       const response = await fetch(
-        "http://localhost:8080/api/admin/farmers",
+        "https://krishiconnect-0vv3.onrender.com/api/admin/farmers",
         {
           method: "GET",
           headers: {
@@ -201,7 +201,7 @@ function AdminFarmers() {
       setUpdateSuccess("");
 
       const response = await fetch(
-        `http://localhost:8080/api/admin/farmers/${selectedFarmer.id}`,
+        `https://krishiconnect-0vv3.onrender.com/api/admin/farmers/${selectedFarmer.id}`,
         {
           method: "PUT",
           headers: {

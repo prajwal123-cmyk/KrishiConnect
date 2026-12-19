@@ -238,7 +238,7 @@ mvn spring-boot:run
 Backend runs locally on:
 
 ```text
-http://localhost:8080
+https://krishiconnect-0vv3.onrender.com
 ```
 
 ### 4. Run the Frontend

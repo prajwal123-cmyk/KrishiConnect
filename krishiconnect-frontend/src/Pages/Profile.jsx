@@ -33,7 +33,7 @@ function Profile() {
 
       try {
         const response = await fetch(
-          `http://localhost:8080/api/farmers/profile/${farmerId}`,
+          `https://krishiconnect-0vv3.onrender.com/api/farmers/profile/${farmerId}`,
           {
             headers: {
               Authorization: `Bearer ${farmerToken}`,
@@ -75,7 +75,7 @@ function Profile() {
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/farmers/profile/update/${farmerId}`,
+        `https://krishiconnect-0vv3.onrender.com/api/farmers/profile/update/${farmerId}`,
         {
           method: 'PUT',
           headers: {

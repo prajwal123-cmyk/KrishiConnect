@@ -70,7 +70,7 @@ function AddProduct() {
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/products/add/${farmerId}`,
+        `https://krishiconnect-0vv3.onrender.com/api/products/add/${farmerId}`,
         {
           method: 'POST',
           headers: {

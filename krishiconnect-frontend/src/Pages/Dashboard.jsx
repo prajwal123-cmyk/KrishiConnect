@@ -22,7 +22,7 @@ function Dashboard() {
 
       try {
         const response = await fetch(
-          `http://localhost:8080/api/products/farmer/${farmerId}`,
+          `https://krishiconnect-0vv3.onrender.com/api/products/farmer/${farmerId}`,
           {
             method: 'GET',
             headers: {
